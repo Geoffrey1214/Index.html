@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Générateur de Quiz — Démo</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    padding: 24px 16px;
+  }
+  .container { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .subtitle { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+  .card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  select {
+    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 14px; margin-bottom: 16px; background: white;
+  }
+  button {
+    width: 100%; background: #1e293b; color: white; border: none;
+    padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer;
+  }
+  button:hover { background: #334155; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .question-block { border-bottom: 1px solid #f1f5f9; padding-bottom: 16px; margin-bottom: 16px; }
+  .question-block:last-child { border-bottom: none; margin-bottom: 0; }
+  .question-text { font-weight: 500; margin-bottom: 8px; }
+  .choix {
+    font-size: 14px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid #e2e8f0; color: #475569; margin-bottom: 6px;
+  }
+  .choix.correct { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  .lien-reponse {
+    font-size: 12px; color: #64748b; text-decoration: underline;
+    cursor: pointer; background: none; border: none; padding: 0; width: auto;
+  }
+  .lien-reponse:hover { color: #334155; background: none; }
+  .explication { font-size: 12px; color: #64748b; margin-top: 6px; font-style: italic; }
+  .note { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Générateur de Quiz — Démo</h1>
+  <p class="subtitle">Version de démonstration (portfolio) — questions pré-générées</p>
+
+  <div class="card">
+    <label for="sujet">Choisis un sujet</label>
+    <select id="sujet">
+      <option value="probabilites">Les probabilités</option>
+      <option value="fonctions">Étude de fonctions</option>
+      <option value="geometrie">Géométrie dans l'espace</option>
+    </select>
+    <button id="genererBtn" onclick="genererQuiz()">Générer le quiz</button>
+  </div>
+
+  <div id="quizContainer"></div>
+
+  <p class="note">
+    Note portfolio : cette démo utilise des questions pré-écrites.
+    La version complète se connecte à l'API Claude pour générer des quiz
+    sur n'importe quel sujet, en temps réel.
+  </p>
+</div>
+
+<script>
+const BANQUE = {
+  probabilites: {
+    titre: "Quiz — Les probabilités (Terminale)",
+    questions: [
+      { q: "On lance un dé à 6 faces. Quelle est la probabilité d'obtenir un nombre pair ?", choix: ["1/6", "1/3", "1/2", "2/3"], bonne: 2, exp: "Il y a 3 nombres pairs (2, 4, 6) sur 6 possibles, donc 3/6 = 1/2." },
+      { q: "Deux événements A et B sont indépendants. Que vaut P(A ∩ B) ?", choix: ["P(A) + P(B)", "P(A) × P(B)", "P(A) − P(B)", "P(A) / P(B)"], bonne: 1, exp: "Par définition, P(A ∩ B) = P(A) × P(B) pour des événements indépendants." },
+      { q: "Une urne contient 4 boules rouges et 6 boules bleues. Quelle est P(rouge) ?", choix: ["0,4", "0,5", "0,6", "0,4/10"], bonne: 0, exp: "4 boules rouges sur 10 au total, donc P(rouge) = 4/10 = 0,4." },
+      { q: "Que modélise une loi binomiale B(n, p) ?", choix: ["Le nombre d'échecs dans n épreuves", "Le nombre de succès dans n épreuves indépendantes de probabilité p", "La moyenne des résultats", "L'écart-type"], bonne: 1, exp: "Elle modélise le nombre de succès sur n épreuves de Bernoulli indépendantes." },
+      { q: "Pour une loi B(n, p), quelle est l'espérance E(X) ?", choix: ["n × p", "n + p", "n / p", "p / n"], bonne: 0, exp: "L'espérance d'une loi binomiale est E(X) = n × p." }
+    ]
+  },
+  fonctions: {
+    titre: "Quiz — Étude de fonctions (Terminale)",
+    questions: [
+      { q: "Que signifie f'(x) > 0 sur un intervalle I ?", choix: ["f est décroissante sur I", "f est croissante sur I", "f est constante sur I", "f n'est pas dérivable"], bonne: 1, exp: "Une dérivée positive sur I signifie que f est croissante sur cet intervalle." },
+      { q: "Quelle est la dérivée de f(x) = x² + 3x − 5 ?", choix: ["2x + 3", "x + 3", "2x − 5", "x² + 3"], bonne: 0, exp: "La dérivée de x² est 2x, celle de 3x est 3, la constante disparaît." },
+      { q: "Un point d'inflexion correspond à :", choix: ["Un maximum local", "Un minimum local", "Un changement de concavité", "Une asymptote verticale"], bonne: 2, exp: "C'est l'endroit où la courbe change de concavité (f'' change de signe)." },
+      { q: "Que vaut la limite de 1/x quand x tend vers +∞ ?", choix: ["+∞", "0", "1", "−∞"], bonne: 1, exp: "Quand x devient très grand, 1/x se rapproche de 0." }
+    ]
+  },
+  geometrie: {
+    titre: "Quiz — Géométrie dans l'espace (Terminale)",
+    questions: [
+      { q: "Comment savoir si deux droites de l'espace sont orthogonales ?", choix: ["Leurs vecteurs directeurs sont colinéaires", "Le produit scalaire de leurs vecteurs directeurs est nul", "Elles se croisent", "Elles sont parallèles à un plan"], bonne: 1, exp: "Le produit scalaire des vecteurs directeurs doit être égal à 0." },
+      { q: "Une équation cartésienne de plan a la forme :", choix: ["ax + by = c", "ax + by + cz + d = 0", "x² + y² = r²", "y = ax + b"], bonne: 1, exp: "Un plan est défini par ax + by + cz + d = 0." },
+      { q: "Le produit vectoriel de deux vecteurs donne :", choix: ["Un nombre réel", "Un vecteur orthogonal aux deux vecteurs", "Une distance", "Un angle"], bonne: 1, exp: "Il produit un vecteur orthogonal aux deux vecteurs de départ." }
+    ]
+  }
+};
+
+function genererQuiz() {
+  const sujet = document.getElementById('sujet').value;
+  const btn = document.getElementById('genererBtn');
+  const container = document.getElementById('quizContainer');
+
+  btn.disabled = true;
+  btn.textContent = "Génération en cours...";
+  container.innerHTML = "";
+
+  setTimeout(() => {
+    const data = BANQUE[sujet];
+    let html = `<div class="card"><h2 style="font-size:17px;margin-bottom:16px;">${data.titre}</h2>`;
+
+    data.questions.forEach((item, i) => {
+      html += `<div class="question-block">
+        <p class="question-text">${i + 1}. ${item.q}</p>`;
+      item.choix.forEach((c, ci) => {
+        html += `<div class="choix" id="choix-${i}-${ci}">${String.fromCharCode(65 + ci)}. ${c}</div>`;
+      });
+      html += `<button class="lien-reponse" onclick="voirReponse(${i}, ${item.bonne}, '${item.exp.replace(/'/g, "\\'")}')" id="btn-reponse-${i}">Voir la réponse</button>
+        <p class="explication" id="exp-${i}" style="display:none;"></p>
+      </div>`;
+    });
+
+    html += `</div>`;
+    container.innerHTML = html;
+    btn.disabled = false;
+    btn.textContent = "Générer le quiz";
+  }, 600);
+}
+
+function voirReponse(i, bonne, exp) {
+  document.getElementById(`choix-${i}-${bonne}`).classList.add('correct');
+  const expEl = document.getElementById(`exp-${i}`);
+  expEl.textContent = exp;
+  expEl.style.display = 'block';
+  document.getElementById(`btn-reponse-${i}`).style.display = 'none';
+}
+</script>
+</body>
+</html>
